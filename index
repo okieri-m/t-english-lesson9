@@ -102,7 +102,7 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
-    max-width: 960px;
+    max-width: 1440px;
     width: 100%;
     margin: 0 auto;
   }
@@ -139,7 +139,7 @@
     border: 1px solid var(--border);
     box-shadow: 0 10px 25px -5px rgba(0,0,0,0.06);
     width: 100%;
-    padding: 24px;
+    padding: 40px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -159,8 +159,8 @@
   }
   .image-box {
     width: 100%;
-    max-width: 520px;
-    height: 310px;
+    max-width: 980px;
+    height: min(62vh, 650px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -221,14 +221,14 @@
     border-radius: 999px;
   }
   .en-text {
-    font-size: 2rem;
+    font-size: 4rem;
     font-weight: 800;
     color: var(--text);
     margin-bottom: 6px;
     line-height: 1.3;
   }
   .ja-text {
-    font-size: 1.15rem;
+    font-size: 2.15rem;
     color: var(--muted);
     font-weight: 600;
     margin-bottom: 12px;
@@ -300,6 +300,31 @@
     font-size: 0.8rem;
     color: var(--muted);
   }
+  .slide-card.japanese-only .en-text,
+  .slide-card.japanese-only .sub-controls,
+  .slide-card.japanese-only .challenge-prompt {
+    display: none !important;
+  }
+  .slide-card.japanese-only .text-area {
+    min-height: 0;
+  }
+  .slide-card.japanese-only .ja-text {
+    font-size: clamp(1.5rem, 2.2vw, 2.2rem);
+    color: var(--text);
+    margin: 8px 0 0;
+  }
+  .step-btn.japanese-only-active {
+    border-color: var(--success);
+    background: #ecfdf5;
+    color: #047857;
+  }
+  @media (max-width: 700px) {
+    main { padding: 12px; }
+    .slide-card { padding: 42px 14px 20px; }
+    .image-box { height: min(52vh, 440px); }
+    .en-text { font-size: 1.5rem; }
+    .nav-btn { padding: 10px 14px; }
+  }
 </style>
 </head>
 <body>
@@ -320,6 +345,7 @@
     <button id="step1Btn" class="step-btn active" onclick="setStep(1)">① ゆっくり ×2（文字あり）</button>
     <button id="step2Btn" class="step-btn" onclick="setStep(2)">② ナチュラル ×2（文字あり）</button>
     <button id="step3Btn" class="step-btn challenge" onclick="setStep(3)">③ イラストだけで挑戦！（文字隠し）</button>
+    <button id="japaneseOnlyBtn" class="step-btn" onclick="toggleJapaneseOnly()">イラスト＋日本語だけ</button>
   </div>
 
   <div class="slide-card">
@@ -335,8 +361,6 @@
         <div id="enText" class="en-text">It's cold these days.</div>
         <div id="jaText" class="ja-text">最近寒いね。</div>
         <div class="sub-controls">
-          <button class="btn-outline" onclick="speak(0.75)">🐢 ゆっくり音声</button>
-          <button class="btn-outline" onclick="speak(1.0)">🐇 ナチュラル音声</button>
           <button id="aizuchiBtn" class="aizuchi-pill" onclick="toggleAizuchi()">💬 相槌ヒントを見る</button>
         </div>
       </div>
@@ -438,6 +462,7 @@
   let isRandomMode = false;
   let showAizuchi = false;
   let currentStep = 1;
+  let japaneseOnlyMode = false;
 
   function render() {
     const item = slides[currentIndex];
@@ -445,6 +470,9 @@
     document.getElementById('enText').textContent = item.en;
     document.getElementById('jaText').textContent = item.ja;
     document.getElementById('categoryTag').textContent = item.category;
+    document.querySelector('.slide-card').classList.toggle('japanese-only', japaneseOnlyMode);
+    document.getElementById('japaneseOnlyBtn').classList.toggle('japanese-only-active', japaneseOnlyMode);
+    document.getElementById('japaneseOnlyBtn').textContent = japaneseOnlyMode ? '通常表示に戻す' : 'イラスト＋日本語だけ';
     document.getElementById('counter').textContent = `${currentIndex + 1} / ${slides.length}`;
 
     const badge = document.getElementById('modeBadge');
@@ -505,6 +533,15 @@
     render();
   }
 
+  function toggleJapaneseOnly() {
+    japaneseOnlyMode = !japaneseOnlyMode;
+    if (japaneseOnlyMode) {
+      isTextHidden = false;
+      currentStep = 1;
+    }
+    render();
+  }
+
   function toggleText() {
     isTextHidden = !isTextHidden;
     if (!isTextHidden && currentStep === 3) currentStep = 1;
@@ -524,7 +561,7 @@
   function nextSlide() {
     currentIndex = (currentIndex + 1) % slides.length;
     showAizuchi = false;
-    if (isRandomMode) {
+    if (isRandomMode && !japaneseOnlyMode) {
       isTextHidden = true;
     } else {
       isTextHidden = false;
@@ -536,7 +573,7 @@
   function prevSlide() {
     currentIndex = (currentIndex - 1 + slides.length) % slides.length;
     showAizuchi = false;
-    if (isRandomMode) {
+    if (isRandomMode && !japaneseOnlyMode) {
       isTextHidden = true;
     } else {
       isTextHidden = false;
@@ -554,13 +591,14 @@
     slides = arr;
     currentIndex = 0;
     isRandomMode = true;
-    isTextHidden = true;
-    currentStep = 3;
+    isTextHidden = !japaneseOnlyMode;
+    currentStep = japaneseOnlyMode ? 1 : 3;
     showAizuchi = false;
     render();
   }
 
   function resetOrder() {
+    japaneseOnlyMode = false;
     slides = [...originalSlides];
     currentIndex = 0;
     isRandomMode = false;
@@ -570,14 +608,6 @@
     render();
   }
 
-  function speak(rate) {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(slides[currentIndex].en);
-    utter.lang = 'en-US';
-    utter.rate = rate;
-    window.speechSynthesis.speak(utter);
-  }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') nextSlide();
